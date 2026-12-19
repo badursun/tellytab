@@ -1,5 +1,6 @@
 import { PHOTOS } from './photos.js';
 import { glass } from './glass.js';
+import { isUS, languageOf, localize, translator } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const store = chrome.storage.local;
@@ -12,6 +13,15 @@ const state = {
   weather: null,
   ...(await store.get(['bookmarks', 'tasks', 'timer', 'settings', 'weather'])),
 };
+const lang = languageOf(state.settings);
+const t = translator(lang);
+const locale = lang === 'tr' ? 'tr-TR' : isUS ? 'en-US' : 'en-GB';
+const hour12 = () => (state.settings.clock ?? (isUS ? '12' : '24')) === '12';
+const fahrenheit = () => (state.settings.unit ?? (isUS ? 'f' : 'c')) === 'f';
+document.documentElement.lang = lang;
+localize(document.body, t);
+document.documentElement.classList.add('ready');
+
 const save = (key) => store.set({ [key]: state[key] });
 
 function el(tag, props = {}, ...children) {
@@ -32,9 +42,9 @@ function icon(name) {
 }
 const sameDay = (a, b) => a.toDateString() === b.toDateString();
 
-/* ---------- Saat ve sahne ---------- */
+/* ---------- Clock and scene ---------- */
 
-// [saat, gök üst, gök orta, ufuk, uzak tepe, orta tepe, yakın tepe]
+// [hour, sky top, sky middle, horizon, far hill, middle hill, near hill]
 const SKY = [
   [0, '#070d1c', '#0f1d38', '#1d3150', '#15263d', '#0e1b2c', '#08111d'],
   [5, '#0d1730', '#24345a', '#5b5672', '#25304a', '#172336', '#0c1522'],
@@ -66,7 +76,7 @@ function paintScene(now) {
   css.setProperty('--stars', h < 5 || h > 20.5 ? 0.8 : h < 7 ? (7 - h) * 0.4 : h > 18.5 ? (h - 18.5) * 0.4 : 0);
 }
 
-// Kilometre sayacı: her hane 0-9 şeridinin üzerinde hep ileri doğru döner
+// Odometer: every digit always rolls forward along a 0-9 strip
 const DIGITS = '0123456789';
 const reels = [];
 let digitWidths = null;
@@ -93,7 +103,7 @@ function renderClock(time) {
     if (reel.at % 10 === digit && reel.box.style.width) return;
     const move = (n) => { reel.at = n; reel.strip.style.transform = `translateY(${-n * 5}%)`; };
     if (reel.at >= 10) {
-      // İkinci turdaysa görünmeden ilk tura al
+      // On the second lap: jump back one lap without a visible change
       reel.strip.style.transition = 'none';
       move(reel.at - 10);
       reel.strip.offsetHeight;
@@ -109,12 +119,16 @@ let shownMinute = '';
 let shownDay = new Date();
 function tick() {
   const now = new Date();
-  const time = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const h = now.getHours();
+  const pad = (n) => String(n).padStart(2, '0');
+  const time = `${pad(hour12() ? h % 12 || 12 : h)}:${pad(now.getMinutes())}`;
+  const half = hour12() ? (h < 12 ? 'AM' : 'PM') : '';
   renderTimer();
-  if (time === shownMinute) return;
-  shownMinute = time;
+  if (time + half === shownMinute) return;
+  shownMinute = time + half;
+  $('#ampm').textContent = half;
   renderClock(time);
-  $('#date').textContent = now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#date').textContent = now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   renderGreeting(now);
   paintScene(now);
   if (!sameDay(now, shownDay)) {
@@ -126,12 +140,12 @@ function tick() {
 }
 function renderGreeting(now = new Date()) {
   const h = now.getHours();
-  const text = h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : h < 23 ? 'İyi akşamlar' : 'İyi geceler';
+  const text = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : h < 23 ? t('Good evening') : t('Good night');
   $('#greeting').textContent = state.settings.name ? `${text}, ${state.settings.name}` : text;
 }
 
-/* ---------- Rastgele fotoğraf ---------- */
-// Sıradaki fotoğraf önceden indirilir; yeni sekme beklemeden açılır.
+/* ---------- Random photo ---------- */
+// The next photo is downloaded ahead, so a new tab opens without waiting.
 
 const CACHE = 'photos';
 const photoMode = () => state.settings.background !== 'scene';
@@ -193,7 +207,7 @@ async function nextPhoto() {
   if (photoBusy) return;
   photoBusy = true;
   try {
-    // Deste bitene kadar aynı fotoğraf tekrar gelmez
+    // No photo repeats until the deck runs out
     const { photoDeck = [] } = await store.get('photoDeck');
     let deck = photoDeck.filter((id) => PHOTOS.some((p) => p[0] === id));
     if (deck.length < 2) deck = [...deck, ...shuffled(PHOTOS.map((p) => p[0]).filter((id) => !deck.includes(id)))];
@@ -205,7 +219,7 @@ async function nextPhoto() {
       deck.shift();
       await store.set({ photoDeck: deck });
     } catch {
-      // Bağlantı yok: elde kalan bir fotoğraf varsa onu göster, yoksa çizim kalır
+      // Offline: show a photo that is still cached, otherwise keep the drawn scene
       [id] = cached.filter((c) => c !== id);
       if (id && !photoUrl) await displayPhoto(id, await loadPhoto(id));
       return;
@@ -213,13 +227,13 @@ async function nextPhoto() {
     await loadPhoto(deck[0]);
     const cache = await caches.open(CACHE);
     for (const old of await cachedIds()) if (old !== id && old !== deck[0]) await cache.delete(photoKey(old));
-  } catch { /* sonraki açılışta yeniden denenir */ } finally {
+  } catch { /* retried on the next open */ } finally {
     photoBusy = false;
   }
 }
 $('#next-photo').onclick = nextPhoto;
 
-/* ---------- Arama ---------- */
+/* ---------- Search ---------- */
 
 $('#search').addEventListener('click', () => $('#q').focus());
 $('#search').addEventListener('submit', (e) => {
@@ -228,15 +242,15 @@ $('#search').addEventListener('submit', (e) => {
   if (text) chrome.search.query({ text, disposition: 'CURRENT_TAB' });
 });
 
-/* ---------- Hava durumu (open-meteo.com) ---------- */
+/* ---------- Weather (open-meteo.com) ---------- */
 
 const WMO = [
-  [[0], 'Açık', 'sun'], [[1], 'Az bulutlu', 'part'], [[2], 'Parçalı bulutlu', 'part'], [[3], 'Kapalı', 'cloud'],
-  [[45, 48], 'Sisli', 'fog'], [[51, 53, 55, 56, 57], 'Çisenti', 'rain'], [[61, 63, 65, 66, 67], 'Yağmurlu', 'rain'],
-  [[71, 73, 75, 77], 'Karlı', 'snow'], [[80, 81, 82], 'Sağanak', 'rain'], [[85, 86], 'Kar sağanağı', 'snow'],
-  [[95, 96, 99], 'Gök gürültülü', 'storm'],
+  [[0], 'Clear', 'sun'], [[1], 'Mostly clear', 'part'], [[2], 'Partly cloudy', 'part'], [[3], 'Overcast', 'cloud'],
+  [[45, 48], 'Foggy', 'fog'], [[51, 53, 55, 56, 57], 'Drizzle', 'rain'], [[61, 63, 65, 66, 67], 'Rain', 'rain'],
+  [[71, 73, 75, 77], 'Snow', 'snow'], [[80, 81, 82], 'Showers', 'rain'], [[85, 86], 'Snow showers', 'snow'],
+  [[95, 96, 99], 'Thunderstorm', 'storm'],
 ];
-const describe = (code) => WMO.find(([codes]) => codes.includes(code)) ?? [[], 'Bilinmiyor', 'cloud'];
+const describe = (code) => WMO.find(([codes]) => codes.includes(code)) ?? [[], 'Unknown', 'cloud'];
 const WEATHER_TTL = 30 * 60e3;
 let weatherTriedAt = 0;
 let weatherError = false;
@@ -273,49 +287,52 @@ function renderWeather() {
   const box = $('#weather');
   const { city } = state.settings;
   if (!city) {
-    const pick = el('button', { className: 'btn primary', textContent: 'Şehir seç', dataset: { nav: '' } });
+    const pick = el('button', { className: 'btn primary', textContent: t('Choose city'), dataset: { nav: '' } });
     pick.onclick = () => openSettings('#set-city');
-    return box.replaceChildren(el('p', { className: 'empty', textContent: 'Tahmini görmek için şehrini seç.' }), pick);
+    return box.replaceChildren(el('p', { className: 'empty', textContent: t('Choose your city to see the forecast.') }), pick);
   }
   if (!state.weather) {
-    const parts = [el('p', { className: 'empty', textContent: weatherError ? 'Hava durumu alınamadı. İnternet bağlantını kontrol et.' : `${city.name} için yükleniyor` })];
+    const parts = [el('p', { className: 'empty', textContent: weatherError ? t('Could not load the weather. Check your internet connection.') : t('Loading {city}', { city: city.name }) })];
     if (weatherError) {
-      const retry = el('button', { className: 'btn', textContent: 'Yeniden dene', dataset: { nav: '' } });
+      const retry = el('button', { className: 'btn', textContent: t('Try again'), dataset: { nav: '' } });
       retry.onclick = () => refreshWeather(true);
       parts.push(retry);
     }
     return box.replaceChildren(...parts);
   }
   const { current, daily, at } = state.weather;
-  const deg = (n) => `${Math.round(n)}°`;
+  const deg = (n) => `${Math.round(fahrenheit() ? n * 1.8 + 32 : n)}°`;
   const [, text, name] = describe(current.weather_code);
   const stale = Date.now() - at > 2 * 3600e3;
-  const when = new Date(at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = new Date(at).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const days = daily.time.slice(1, 5).map((d, i) => {
     const day = describe(daily.weather_code[i + 1]);
     const svg = icon(day[2]);
-    return el('div', { title: day[1] },
-      new Date(`${d}T12:00`).toLocaleDateString('tr-TR', { weekday: 'short' }), svg,
+    return el('div', { title: t(day[1]) },
+      new Date(`${d}T12:00`).toLocaleDateString(locale, { weekday: 'short' }), svg,
       `${deg(daily.temperature_2m_max[i + 1])} `, el('i', { textContent: deg(daily.temperature_2m_min[i + 1]) }));
   });
   box.replaceChildren(
     el('div', {},
       el('div', { className: 'now' }, icon(name === 'sun' && !current.is_day ? 'moon' : name), el('b', { textContent: deg(current.temperature_2m) }),
-        el('div', {}, text, el('span', { textContent: `Hissedilen ${deg(current.apparent_temperature)}` }))),
-      el('p', { className: 'place', textContent: stale ? `${city.name} (${when} verisi)` : city.name })),
+        el('div', {}, t(text), el('span', { textContent: t('Feels like {temp}', { temp: deg(current.apparent_temperature) }) }))),
+      el('p', { className: 'place', textContent: stale ? t('{city} (as of {time})', { city: city.name, time: when }) : city.name })),
     el('div', { className: 'days' }, ...days));
 }
 
-/* ---------- Takvim ---------- */
+/* ---------- Calendar ---------- */
 
 const firstOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
+const WEEK_START = isUS && lang === 'en' ? 0 : 1;
+const DAY_NAMES = lang === 'tr' ? ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'] : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const WEEKDAYS = [...DAY_NAMES.slice(WEEK_START), ...DAY_NAMES.slice(0, WEEK_START)];
 let calMonth = firstOfMonth(new Date());
 function renderCalendar() {
   const y = calMonth.getFullYear();
   const m = calMonth.getMonth();
-  $('#cal-title').textContent = calMonth.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
-  const cells = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'].map((d) => el('span', { className: 'dow', textContent: d }));
-  for (let i = (calMonth.getDay() + 6) % 7; i > 0; i--) cells.push(el('span'));
+  $('#cal-title').textContent = calMonth.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+  const cells = WEEKDAYS.map((d) => el('span', { className: 'dow', textContent: d }));
+  for (let i = (calMonth.getDay() - WEEK_START + 7) % 7; i > 0; i--) cells.push(el('span'));
   const count = new Date(y, m + 1, 0).getDate();
   for (let d = 1; d <= count; d++) {
     const today = sameDay(new Date(y, m, d), new Date());
@@ -329,18 +346,18 @@ const moveMonth = (n) => { calMonth = new Date(calMonth.getFullYear(), calMonth.
 $('#cal-prev').onclick = () => moveMonth(-1);
 $('#cal-next').onclick = () => moveMonth(1);
 
-/* ---------- Yapılacaklar ---------- */
+/* ---------- To-do ---------- */
 
 function renderTasks() {
   const items = state.tasks.map((task) => {
     const box = el('input', { type: 'checkbox', checked: task.done, dataset: { nav: '' } });
     box.onchange = () => { task.done = box.checked; box.closest('li').className = task.done ? 'done' : ''; save('tasks'); };
-    const del = el('button', { className: 'icon', title: 'Sil' }, icon('x'));
-    del.setAttribute('aria-label', `Sil: ${task.text}`);
-    del.onclick = () => removeWithUndo('tasks', task, 'İş silindi', renderTasks);
+    const del = el('button', { className: 'icon', title: t('Delete') }, icon('x'));
+    del.setAttribute('aria-label', t('Delete: {name}', { name: task.text }));
+    del.onclick = () => removeWithUndo('tasks', task, t('Task deleted'), renderTasks);
     return el('li', { className: task.done ? 'done' : '' }, el('label', {}, box, el('span', { textContent: task.text })), del);
   });
-  $('#tasks').replaceChildren(...(items.length ? items : [el('li', { className: 'empty', textContent: 'Bekleyen iş yok.' })]));
+  $('#tasks').replaceChildren(...(items.length ? items : [el('li', { className: 'empty', textContent: t('Nothing to do.') })]));
 }
 $('#task-form').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -353,8 +370,8 @@ $('#task-form').addEventListener('submit', (e) => {
   $('#tasks').scrollTop = $('#tasks').scrollHeight;
 });
 
-/* ---------- Zamanlayıcı ---------- */
-// timer: { minutes, endsAt? (çalışıyor), left? (duraklatıldı, ms), done? }
+/* ---------- Timer ---------- */
+// timer: { minutes, endsAt? (running), left? (paused, ms), done? }
 
 function setTimer(timer) {
   state.timer = timer;
@@ -372,12 +389,12 @@ function renderTimer() {
   const running = Boolean(endsAt) && ms > 0;
   $('#timer-time').textContent = text;
   $('#timer-bar').style.width = `${(1 - ms / total) * 100}%`;
-  $('#timer-toggle').textContent = running ? 'Duraklat' : ms === 0 ? 'Yeniden başlat' : left != null ? 'Devam et' : 'Başlat';
-  document.title = running ? `${text} · Ana Ekran` : 'Ana Ekran';
+  $('#timer-toggle').textContent = running ? t('Pause') : ms === 0 ? t('Start again') : left != null ? t('Resume') : t('Start');
+  document.title = running ? `${text} · TellyTab` : 'TellyTab';
   for (const b of $('#presets').children) b.setAttribute('aria-pressed', Number(b.value) === minutes);
 }
 $('#presets').append(...[5, 15, 25, 50].map((n) => {
-  const b = el('button', { value: n, textContent: `${n} dk`, dataset: { nav: '' } });
+  const b = el('button', { value: n, textContent: t('{n} min', { n }), dataset: { nav: '' } });
   b.onclick = () => setTimer({ minutes: n });
   return b;
 }));
@@ -389,13 +406,13 @@ $('#timer-toggle').onclick = () => {
 };
 $('#timer-reset').onclick = () => setTimer({ minutes: state.timer.minutes });
 
-/* ---------- Yer imleri ---------- */
+/* ---------- Bookmarks ---------- */
 
 let editing = false;
 let editTarget = null;
 let dragged = null;
 
-// "ornek.com" -> https, "localhost:3000" / "cihaz.local" / IP -> http
+// "example.com" -> https, "localhost:3000" / "device.local" / IP -> http
 function parseUrl(raw) {
   let text = raw.trim();
   if (!text) return null;
@@ -422,11 +439,11 @@ async function readIcon(page) {
   ctx.drawImage(img, 0, 0, 32, 32);
   return { img, data: ctx.getImageData(0, 0, 32, 32).data };
 }
-// Chrome'un bilmediği siteler için döndürdüğü genel simge; eşleşirse harf gösterilir.
+// The generic icon Chrome returns for unknown sites; on a match a letter is shown instead.
 const genericIcon = readIcon('https://simge-yok.invalid/').then((r) => r.data.join(), () => '');
 
 function hueOf(data) {
-  // Renkli piksellerin doygunlukla ağırlıklı ortalama tonu
+  // Mean hue of the coloured pixels, weighted by saturation
   let x = 0, y = 0, weight = 0;
   for (let i = 0; i < data.length; i += 4) {
     const [r, g, b, a] = data.subarray(i, i + 4);
@@ -453,16 +470,16 @@ function hashHue(text) {
 async function paintTile(face, bm) {
   const host = new URL(bm.url).hostname;
   face.style.setProperty('--tile', `hsl(${hashHue(host)} 38% 30%)`);
-  face.textContent = [...bm.name][0].toLocaleUpperCase('tr');
+  face.textContent = [...bm.name][0].toLocaleUpperCase(lang);
   try {
     const { img, data } = await readIcon(bm.url);
     if (data.join() === await genericIcon) return;
     const hue = hueOf(data);
-    // Kart zemini simgenin tersi: açık renkli (beyaz) simgeler koyu kartta durur
+    // The tile contrasts with its icon: light icons sit on a dark tile
     face.style.setProperty('--tile', isLight(data) ? `hsl(${hue ?? 210} 30% 18%)` : hue === null ? '#e4e7ea' : `hsl(${hue} 45% 88%)`);
     img.alt = '';
     face.replaceChildren(img);
-  } catch { /* harf görünümü kalır */ }
+  } catch { /* the letter stays */ }
 }
 
 function moveBookmark(id, to) {
@@ -494,7 +511,7 @@ function renderBookmarks() {
     tile.ondrop = (e) => { if (dragged) { e.preventDefault(); moveBookmark(dragged, index); } };
     return tile;
   });
-  const add = el('button', { className: 'tile add', dataset: { nav: '' } }, el('span', { className: 'face' }, icon('plus')), el('span', { className: 'name', textContent: 'Yer imi ekle' }));
+  const add = el('button', { className: 'tile add', dataset: { nav: '' } }, el('span', { className: 'face' }, icon('plus')), el('span', { className: 'name', textContent: t('Add bookmark') }));
   add.onclick = () => openBookmark(null);
   $('#bookmarks').replaceChildren(...tiles, add);
   $('#bm-edit').hidden = !state.bookmarks.length;
@@ -504,14 +521,14 @@ function setEditing(on) {
   editing = on;
   $('#bookmarks').classList.toggle('editing', on);
   $('#bm-hint').hidden = !on;
-  $('#bm-edit').textContent = on ? 'Bitti' : 'Düzenle';
+  $('#bm-edit').textContent = on ? t('Done') : t('Edit');
   $('#bm-edit').setAttribute('aria-pressed', on);
 }
 $('#bm-edit').onclick = () => setEditing(!editing);
 
 function openBookmark(bm) {
   editTarget = bm;
-  $('#bm-dialog-title').textContent = bm ? 'Yer imini düzenle' : 'Yer imi ekle';
+  $('#bm-dialog-title').textContent = bm ? t('Edit bookmark') : t('Add bookmark');
   $('#bm-url').value = bm?.url ?? '';
   $('#bm-name').value = bm?.name ?? '';
   $('#bm-error').textContent = '';
@@ -523,11 +540,11 @@ $('#bm-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const url = parseUrl($('#bm-url').value);
   if (!url) {
-    $('#bm-error').textContent = 'Geçerli bir web adresi yaz, örneğin ornek.com.';
+    $('#bm-error').textContent = t('Enter a valid web address, such as example.com.');
     return $('#bm-url').focus();
   }
   const data = { url: url.href, name: $('#bm-name').value.trim() || url.hostname.replace(/^www\./, '') };
-  // Başka bir sekme listeyi yenilemiş olabilir; kaydı kimliğiyle bul
+  // Another tab may have replaced the list, so find the entry by id
   const existing = editTarget && state.bookmarks.find((b) => b.id === editTarget.id);
   if (existing) Object.assign(existing, data);
   else state.bookmarks.push({ id: crypto.randomUUID(), ...data });
@@ -537,10 +554,10 @@ $('#bm-form').addEventListener('submit', (e) => {
 });
 $('#bm-delete').onclick = () => {
   $('#bm-dialog').close();
-  removeWithUndo('bookmarks', editTarget, `${editTarget.name} silindi`, renderBookmarks);
+  removeWithUndo('bookmarks', editTarget, t('{name} deleted', { name: editTarget.name }), renderBookmarks);
 };
 
-/* ---------- Geri al ---------- */
+/* ---------- Undo ---------- */
 
 let toastTimer;
 function removeWithUndo(key, item, message, render) {
@@ -562,7 +579,7 @@ function removeWithUndo(key, item, message, render) {
   };
 }
 
-/* ---------- Ayarlar ---------- */
+/* ---------- Settings ---------- */
 
 function applyWidgets() {
   const { hidden } = state.settings;
@@ -576,6 +593,9 @@ function openSettings(focus) {
   $('#set-error').textContent = '';
   for (const box of document.querySelectorAll('#set-widgets input')) box.checked = !state.settings.hidden.includes(box.value);
   $(`#set-background [value=${photoMode() ? 'photo' : 'scene'}]`).checked = true;
+  $('#set-language').value = state.settings.language ?? '';
+  $('#set-clock').value = hour12() ? '12' : '24';
+  $('#set-unit').value = fahrenheit() ? 'f' : 'c';
   $('#settings').showModal();
   if (focus) $(focus).focus();
 }
@@ -587,6 +607,13 @@ $('#set-widgets').onchange = () => {
   applyWidgets();
   refreshWeather();
 };
+$('#set-language').onchange = async (e) => {
+  state.settings.language = e.target.value || undefined;
+  await save('settings');
+  location.reload();
+};
+$('#set-clock').onchange = (e) => { state.settings.clock = e.target.value; save('settings'); tick(); };
+$('#set-unit').onchange = (e) => { state.settings.unit = e.target.value; save('settings'); renderWeather(); };
 $('#set-background').onchange = (e) => {
   state.settings.background = e.target.value;
   save('settings');
@@ -597,10 +624,10 @@ $('#city-form').addEventListener('submit', async (e) => {
   const name = $('#set-city').value.trim();
   const out = $('#city-results');
   if (!name) return;
-  out.replaceChildren('Aranıyor');
+  out.replaceChildren(t('Searching'));
   try {
-    const { results = [] } = await getJSON('https://geocoding-api.open-meteo.com/v1/search?' + new URLSearchParams({ name, count: 5, language: 'tr' }));
-    if (!results.length) return out.replaceChildren('Sonuç yok. Yazımı kontrol et ya da daha büyük bir yer dene.');
+    const { results = [] } = await getJSON('https://geocoding-api.open-meteo.com/v1/search?' + new URLSearchParams({ name, count: 5, language: lang }));
+    if (!results.length) return out.replaceChildren(t('No results. Check the spelling or try a larger place nearby.'));
     out.replaceChildren(...results.map((r) => {
       const b = el('button', { type: 'button', textContent: [r.name, r.admin1 !== r.name && r.admin1, r.country].filter(Boolean).join(', ') });
       b.onclick = () => {
@@ -610,21 +637,21 @@ $('#city-form').addEventListener('submit', async (e) => {
         save('settings');
         save('weather');
         $('#set-city').value = r.name;
-        out.replaceChildren(`${r.name} seçildi.`);
+        out.replaceChildren(t('{city} selected.', { city: r.name }));
         renderWeather();
         refreshWeather(true);
       };
       return b;
     }));
   } catch {
-    out.replaceChildren('Şehir aranamadı. İnternet bağlantını kontrol edip yeniden dene.');
+    out.replaceChildren(t('City search failed. Check your internet connection and try again.'));
   }
 });
 
 $('#export').onclick = () => {
   const { bookmarks, tasks, settings } = state;
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ana-ekran', bookmarks, tasks, settings }, null, 2)], { type: 'application/json' }));
-  el('a', { href: url, download: `ana-ekran-yedek-${new Date().toLocaleDateString('sv')}.json` }).click();
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'tellytab', bookmarks, tasks, settings }, null, 2)], { type: 'application/json' }));
+  el('a', { href: url, download: `tellytab-backup-${new Date().toLocaleDateString('sv')}.json` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 $('#import').onclick = () => $('#import-file').click();
@@ -634,24 +661,27 @@ $('#import-file').onchange = async (e) => {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    if (data.app !== 'ana-ekran' || !Array.isArray(data.bookmarks) || !Array.isArray(data.tasks)) throw new Error();
+    if (!['tellytab', 'ana-ekran'].includes(data.app) || !Array.isArray(data.bookmarks) || !Array.isArray(data.tasks)) throw new Error();
     const bookmarks = data.bookmarks.flatMap((b) => {
       const url = parseUrl(String(b.url));
       return url ? [{ id: crypto.randomUUID(), url: url.href, name: String(b.name || url.hostname) }] : [];
     });
-    const tasks = data.tasks.map((t) => ({ id: crypto.randomUUID(), text: String(t.text), done: Boolean(t.done) }));
+    const tasks = data.tasks.map((task) => ({ id: crypto.randomUUID(), text: String(task.text), done: Boolean(task.done) }));
     const s = data.settings ?? {};
     const city = Number.isFinite(s.city?.lat) && Number.isFinite(s.city?.lon) ? { name: String(s.city.name), lat: s.city.lat, lon: s.city.lon } : null;
     const settings = { name: String(s.name ?? ''), city, hidden: Array.isArray(s.hidden) ? s.hidden : [], background: s.background === 'scene' ? 'scene' : 'photo' };
+    if (['en', 'tr'].includes(s.language)) settings.language = s.language;
+    if (['12', '24'].includes(s.clock)) settings.clock = s.clock;
+    if (['c', 'f'].includes(s.unit)) settings.unit = s.unit;
     await store.set({ bookmarks, tasks, settings, weather: null });
     location.reload();
   } catch {
-    $('#set-error').textContent = 'Bu dosya bir Ana Ekran yedeği değil. Mevcut verilerin değişmedi.';
+    $('#set-error').textContent = t('This file is not a TellyTab backup. Your current data was not changed.');
   }
 };
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 
-/* ---------- Kumanda: ok tuşlarıyla gezinme ---------- */
+/* ---------- Remote control: arrow key navigation ---------- */
 
 document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -684,11 +714,11 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* ---------- Diğer sekmelerle eşitleme ---------- */
+/* ---------- Sync with other tabs ---------- */
 
 const renderers = {
   bookmarks: renderBookmarks, tasks: renderTasks, timer: renderTimer, weather: renderWeather,
-  settings: () => { applyWidgets(); renderGreeting(); renderWeather(); },
+  settings: () => { applyWidgets(); renderGreeting(); renderWeather(); tick(); },
 };
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;

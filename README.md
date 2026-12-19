@@ -1,32 +1,33 @@
-# Ana Ekran: Smart TV tarzı Chrome yeni sekme sayfası
+# TellyTab: a Smart TV style new tab page for Chrome
 
-Chrome'un yeni sekmesini widget'lı, kişisel bir giriş ekranına çeviren ücretsiz eklenti. Hesap yok, takip yok.
+A free Chrome extension that turns every new tab into a personal home screen with liquid glass widgets. No account, no tracking.
 
-*A Smart TV style Chrome new tab extension with liquid glass widgets, bookmarks and random landscape wallpapers. The interface is in Turkish.*
+[Türkçe](README.tr.md)
 
-![Ana Ekran Chrome yeni sekme eklentisi: saat, hava durumu, takvim, yapılacaklar, zamanlayıcı ve yer imleri](docs/ekran.png)
+![TellyTab Chrome new tab extension with a clock, weather, calendar, to-do list, timer and bookmarks](docs/screenshot.png)
 
-## Özellikler
+## Features
 
-- Dönen rakamlı saat, hava durumu, takvim, yapılacaklar ve zamanlayıcı
-- Kare kartlı yer imleri, sürükleyerek sıralama
-- Her sekmede rastgele manzara fotoğrafı
-- Animasyonlu sıvı cam (liquid glass) efekti
-- Ok tuşlarıyla gezinme, `/` ile arama
+- Rolling odometer clock, weather, calendar, to-do list and timer
+- Square bookmark tiles you can drag to reorder
+- A random landscape photo on every new tab
+- Animated liquid glass that bends the photo behind it
+- Arrow key navigation like a TV remote, `/` to search
+- English and Turkish, 12/24-hour clock, °C/°F
 
-## Kurulum
+## Install
 
-1. Repoyu [ZIP olarak indir](https://github.com/badursun/ana-ekran/archive/refs/heads/main.zip) ve kalıcı bir klasöre aç.
-2. `chrome://extensions` sayfasında **Geliştirici modu**nu aç.
-3. **Paketlenmemiş öğe yükle** ile klasörü seç.
+1. [Download the ZIP](https://github.com/badursun/tellytab/archive/refs/heads/main.zip) and unpack it into a permanent folder.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the folder.
 
-Tarayıcı açılışında da görünsün istersen `chrome://settings/onStartup` içinde **Yeni Sekme sayfasını aç**'ı seç.
+To see it when Chrome starts, choose **Open the New Tab page** in `chrome://settings/onStartup`.
 
-## Gizlilik
+## Privacy
 
-Kayıtların yalnızca kendi bilgisayarında durur. Fotoğraflar picsum.photos'tan, şehir seçersen hava durumu open-meteo.com'dan gelir.
-Eklentiyi kaldırmak ya da klasörünü taşımak kayıtları siler; önce **Ayarlar > Yedeği indir**.
+Your data stays on your computer. Photos come from picsum.photos and, if you pick a city, weather comes from open-meteo.com.
+Removing the extension or moving its folder loses your data, so use **Settings > Download backup** first.
 
-## Kaynaklar
+## License
 
-Fotoğraflar: Unsplash fotoğrafçıları. Saat yazı tipi: [Unbounded](fonts/OFL.txt) (SIL OFL).
+[MIT](LICENSE). The clock font is [Unbounded](fonts/OFL.txt) (SIL OFL). Photos belong to their Unsplash photographers.

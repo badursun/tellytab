@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ana Ekran</title>
+<title>TellyTab</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -41,23 +41,23 @@
   <header>
     <div>
       <p id="greeting"></p>
-      <h1 id="clock"><span id="clock-text" class="sr"></span><span id="reels" aria-hidden="true"></span></h1>
+      <h1 id="clock"><span id="clock-text" class="sr"></span><span id="reels" aria-hidden="true"></span><span id="ampm"></span></h1>
       <p id="date"></p>
     </div>
     <div class="tools">
       <form id="search" role="search">
         <svg><use href="#i-search"/></svg>
-        <input id="q" type="search" placeholder="Web'de ara" aria-label="Web'de ara" autocomplete="off" data-nav>
+        <input id="q" type="search" placeholder="Search the web" aria-label="Search the web" autocomplete="off" data-nav>
         <kbd>/</kbd>
       </form>
-      <button id="next-photo" class="round" aria-label="Başka fotoğraf" title="Başka fotoğraf" data-nav hidden><svg><use href="#i-photo"/></svg></button>
-      <button id="open-settings" class="round" aria-label="Ayarlar" title="Ayarlar" data-nav><svg><use href="#i-gear"/></svg></button>
+      <button id="next-photo" class="round" aria-label="New photo" title="New photo" data-nav hidden><svg><use href="#i-photo"/></svg></button>
+      <button id="open-settings" class="round" aria-label="Settings" title="Settings" data-nav><svg><use href="#i-gear"/></svg></button>
     </div>
   </header>
 
-  <section class="widgets" aria-label="Widget'lar">
+  <section class="widgets" aria-label="Widgets">
     <article class="card" data-widget="weather">
-      <h2>Hava durumu</h2>
+      <h2>Weather</h2>
       <div id="weather"></div>
     </article>
 
@@ -65,96 +65,101 @@
       <div class="card-head">
         <h2 id="cal-title"></h2>
         <span>
-          <button id="cal-prev" class="icon" aria-label="Önceki ay" data-nav><svg><use href="#i-left"/></svg></button>
-          <button id="cal-next" class="icon" aria-label="Sonraki ay" data-nav><svg><use href="#i-right"/></svg></button>
+          <button id="cal-prev" class="icon" aria-label="Previous month" data-nav><svg><use href="#i-left"/></svg></button>
+          <button id="cal-next" class="icon" aria-label="Next month" data-nav><svg><use href="#i-right"/></svg></button>
         </span>
       </div>
       <div id="cal"></div>
     </article>
 
     <article class="card" data-widget="tasks">
-      <h2>Yapılacaklar</h2>
+      <h2>To-do</h2>
       <ul id="tasks"></ul>
       <form id="task-form">
-        <input id="task-input" placeholder="Yeni iş ekle" aria-label="Yeni iş" maxlength="200" autocomplete="off" data-nav>
-        <button class="icon" aria-label="İşi ekle" data-nav><svg><use href="#i-plus"/></svg></button>
+        <input id="task-input" placeholder="Add a task" aria-label="New task" maxlength="200" autocomplete="off" data-nav>
+        <button class="icon" aria-label="Add task" data-nav><svg><use href="#i-plus"/></svg></button>
       </form>
     </article>
 
     <article class="card" data-widget="timer">
-      <h2>Zamanlayıcı</h2>
+      <h2>Timer</h2>
       <p id="timer-time" role="timer"></p>
       <div class="bar"><i id="timer-bar"></i></div>
       <div class="presets" id="presets"></div>
       <div class="row">
         <button id="timer-toggle" class="btn primary" data-nav></button>
-        <button id="timer-reset" class="btn" data-nav>Sıfırla</button>
+        <button id="timer-reset" class="btn" data-nav>Reset</button>
       </div>
     </article>
   </section>
 
   <section aria-labelledby="bm-title">
     <div class="bm-head">
-      <h2 id="bm-title">Yer imleri</h2>
-      <span id="bm-hint" hidden>Düzenlemek için seç, taşımak için sürükle ya da Shift + ok tuşlarını kullan.</span>
-      <button id="bm-edit" class="btn" aria-pressed="false" data-nav>Düzenle</button>
+      <h2 id="bm-title">Bookmarks</h2>
+      <span id="bm-hint" hidden>Select to edit. Drag or press Shift + arrow keys to move.</span>
+      <button id="bm-edit" class="btn" aria-pressed="false" data-nav>Edit</button>
     </div>
     <div id="bookmarks"></div>
   </section>
   <footer>
-    <span id="credit" hidden>Fotoğraf: <a id="credit-link" target="_blank" rel="noreferrer"></a>, Unsplash</span>
-    <span id="signature">Yapan: <a href="https://github.com/badursun/ana-ekran" target="_blank" rel="noreferrer">badursun</a></span>
+    <span id="credit" hidden>Photo: <a id="credit-link" target="_blank" rel="noreferrer"></a>, Unsplash</span>
+    <span id="signature">Made by <a href="https://github.com/badursun/tellytab" target="_blank" rel="noreferrer">badursun</a></span>
   </footer>
 </main>
 
 <dialog id="bm-dialog" aria-labelledby="bm-dialog-title">
   <form id="bm-form" novalidate>
     <h2 id="bm-dialog-title"></h2>
-    <label>Adres <input id="bm-url" placeholder="ornek.com" autocomplete="off" spellcheck="false"></label>
-    <label>Ad <input id="bm-name" placeholder="Boş bırakırsan adresten alınır" maxlength="60" autocomplete="off"></label>
+    <label>Address <input id="bm-url" placeholder="example.com" autocomplete="off" spellcheck="false"></label>
+    <label>Name <input id="bm-name" placeholder="Taken from the address if left empty" maxlength="60" autocomplete="off"></label>
     <p class="error" id="bm-error" role="alert"></p>
     <div class="row">
-      <button type="button" id="bm-delete" class="btn danger">Sil</button>
+      <button type="button" id="bm-delete" class="btn danger">Delete</button>
       <span class="grow"></span>
-      <button type="button" class="btn" data-close>Vazgeç</button>
-      <button class="btn primary">Kaydet</button>
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button class="btn primary">Save</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="settings" aria-labelledby="settings-title">
-  <h2 id="settings-title">Ayarlar</h2>
-  <label>Adın <input id="set-name" placeholder="Selamlamada görünür" maxlength="40" autocomplete="off"></label>
+  <h2 id="settings-title">Settings</h2>
+  <label>Your name <input id="set-name" placeholder="Shown in the greeting" maxlength="40" autocomplete="off"></label>
   <form id="city-form">
-    <label>Hava durumu şehri
-      <span class="join"><input id="set-city" placeholder="Şehir ara" autocomplete="off"><button class="btn">Ara</button></span>
+    <label>Weather city
+      <span class="join"><input id="set-city" placeholder="Find a city" autocomplete="off"><button class="btn">Search</button></span>
     </label>
   </form>
   <div id="city-results" aria-live="polite"></div>
+  <div class="selects">
+    <label>Language <select id="set-language"><option value="">Automatic</option><option value="en">English</option><option value="tr">Türkçe</option></select></label>
+    <label>Clock <select id="set-clock"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
+    <label>Temperature <select id="set-unit"><option value="c">°C</option><option value="f">°F</option></select></label>
+  </div>
   <fieldset id="set-background">
-    <legend>Arka plan</legend>
-    <label class="check"><input type="radio" name="background" value="photo"> Rastgele fotoğraf</label>
-    <label class="check"><input type="radio" name="background" value="scene"> Çizim manzara</label>
+    <legend>Background</legend>
+    <label class="check"><input type="radio" name="background" value="photo"> Random photos</label>
+    <label class="check"><input type="radio" name="background" value="scene"> Drawn landscape</label>
   </fieldset>
   <fieldset id="set-widgets">
-    <legend>Görünen widget'lar</legend>
-    <label class="check"><input type="checkbox" value="weather"> Hava durumu</label>
-    <label class="check"><input type="checkbox" value="calendar"> Takvim</label>
-    <label class="check"><input type="checkbox" value="tasks"> Yapılacaklar</label>
-    <label class="check"><input type="checkbox" value="timer"> Zamanlayıcı</label>
+    <legend>Visible widgets</legend>
+    <label class="check"><input type="checkbox" value="weather"> Weather</label>
+    <label class="check"><input type="checkbox" value="calendar"> Calendar</label>
+    <label class="check"><input type="checkbox" value="tasks"> To-do</label>
+    <label class="check"><input type="checkbox" value="timer"> Timer</label>
   </fieldset>
-  <p class="note">Fotoğraflar picsum.photos'tan indirilir. Hava durumu için şehir araman ve konumu open-meteo.com'a gönderilir. Diğer her şey bu bilgisayarda kalır.</p>
+  <p class="note">Photos are downloaded from picsum.photos. City searches and the chosen location are sent to open-meteo.com for the weather. Everything else stays on this computer.</p>
   <p class="error" id="set-error" role="alert"></p>
   <div class="row">
-    <button id="export" class="btn">Yedeği indir</button>
-    <button id="import" class="btn">Yedekten yükle</button>
+    <button id="export" class="btn">Download backup</button>
+    <button id="import" class="btn">Restore backup</button>
     <input id="import-file" type="file" accept="application/json,.json" hidden>
     <span class="grow"></span>
-    <button class="btn primary" data-close>Kapat</button>
+    <button class="btn primary" data-close>Close</button>
   </div>
 </dialog>
 
-<div id="toast" role="status" hidden><span></span><button class="btn">Geri al</button></div>
+<div id="toast" role="status" hidden><span></span><button class="btn">Undo</button></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

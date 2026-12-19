@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Ana Ekran",
-  "version": "1.4.0",
-  "description": "Smart TV tarzı kişisel yeni sekme sayfası: saat, hava durumu, takvim, yapılacaklar, zamanlayıcı ve yer imleri.",
+  "name": "TellyTab",
+  "version": "2.0.0",
+  "default_locale": "en",
+  "description": "__MSG_description__",
+  "homepage_url": "https://github.com/badursun/tellytab",
   "minimum_chrome_version": "116",
   "chrome_url_overrides": { "newtab": "index.html" },
-  "background": { "service_worker": "background.js" },
+  "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["storage", "favicon", "search", "alarms", "notifications"],
   "icons": { "128": "icons/128.png" }
 }

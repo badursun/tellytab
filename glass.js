@@ -1,8 +1,8 @@
-// Sıvı cam: her yüzey için kenarları mercek gibi kıran bir displacement haritası üretir.
-// backdrop-filter içinde SVG filtresi Chromium'a özgüdür; bu sayfa zaten yalnızca Chrome'da çalışır.
+// Liquid glass: builds a displacement map per surface that bends its edges like a lens.
+// SVG filters inside backdrop-filter are Chromium only, and so is this page.
 
 const NS = 'http://www.w3.org/2000/svg';
-const REST = 96; // dinlenme hâlindeki kırılma (px)
+const REST = 96; // refraction at rest (px)
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const defs = document.createElementNS(NS, 'svg');
 defs.setAttribute('class', 'icons');
@@ -17,7 +17,7 @@ function svg(tag, attrs, parent) {
   return node;
 }
 
-// Kırmızı = yatay, yeşil = dikey kayma; 128 = kayma yok.
+// Red = horizontal, green = vertical shift; 128 = none.
 function lensMap(w, h, radius) {
   const canvas = new OffscreenCanvas(w, h);
   const ctx = canvas.getContext('2d');
@@ -34,7 +34,7 @@ function lensMap(w, h, radius) {
       const len = Math.hypot(qx, qy) || 1;
       const depth = r - (corner ? len : Math.max(qx, qy));
       const t = Math.min(1, Math.max(0, 1 - depth / bevel));
-      const bend = 1 - Math.sqrt(1 - t * t); // dairesel pah
+      const bend = 1 - Math.sqrt(1 - t * t); // circular bevel
       const nx = corner ? qx / len : qx > qy ? 1 : 0;
       const ny = corner ? qy / len : qx > qy ? 0 : 1;
       image.data[i] = 128 - Math.sign(px) * nx * bend * 127;
@@ -74,7 +74,7 @@ class Surface {
     const first = !this.size;
     this.size = size;
     for (const n of [this.filter, this.image]) { n.setAttribute('width', w); n.setAttribute('height', h); }
-    // Boyut animasyonu sürerken eski harita esner; yenisi durulunca üretilir
+    // The old map stretches during a size animation; a new one is built once it settles
     if (!first) await new Promise((r) => setTimeout(r, 90));
     if (size !== this.size) return;
     const map = await lensMap(w, h, parseFloat(getComputedStyle(this.node).borderTopLeftRadius));
@@ -82,7 +82,7 @@ class Surface {
     this.image.setAttribute('href', map);
     this.node.style.backdropFilter = this.css;
   }
-  // Dokununca jöle gibi salınıp durulan yay
+  // A spring that wobbles like jelly when touched, then settles
   ripple(push) {
     if (calm.matches) return;
     const idle = !this.speed;
@@ -104,7 +104,7 @@ export function glass(selector) {
     node.classList.add('glass');
     surfaces.push(new Surface(node, surfaces.length));
   }
-  // Işık imleci izler: kenar parlaması ve yüzeydeki yumuşak leke
+  // The light follows the pointer: rim highlight and a soft glow on the surface
   let queued = false;
   addEventListener('pointermove', (e) => {
     if (queued) return;

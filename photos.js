@@ -1,5 +1,5 @@
-// Elle seçilmiş Unsplash manzaraları; picsum.photos üzerinden indirilir.
-// [picsum kimliği, en büyük genişlik, fotoğrafçı, Unsplash sayfası]
+// Hand-picked Unsplash landscapes, downloaded through picsum.photos.
+// [picsum id, largest width, photographer, Unsplash page]
 export const PHOTOS = [
   [15, 2500, "Paul Jarvis", "https://unsplash.com/photos/NYDo21ssGao"],
   [28, 4928, "Jerry Adney", "https://unsplash.com/photos/_WiFMBRT7Aw"],

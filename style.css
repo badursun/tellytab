@@ -13,20 +13,20 @@
 [hidden] { display: none !important; }
 html { background: #0b1622; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
 body { min-height: 100vh; color: var(--ink); font-size: 16px; line-height: 1.4; }
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .icons { position: absolute; width: 0; height: 0; }
 
 #photo { position: fixed; inset: 0; z-index: -1; background: center / cover no-repeat; opacity: 0; transition: opacity .35s; }
 #photo.on { opacity: 1; }
-/* Açık renkli fotoğraflarda da yazılar okunsun */
+/* Keeps text readable on bright photos */
 #photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(5, 10, 16, .5), rgba(5, 10, 16, .2) 45%, rgba(5, 10, 16, .6)); }
 .tile.add .face, .bm-head .btn { backdrop-filter: blur(14px) saturate(1.5); }
 .has-photo :is(#greeting, #date, .bm-head h2, #bm-hint, .tile .name, footer) { text-shadow: 0 1px 10px rgba(0, 0, 0, .55); }
 footer { align-self: end; display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: 14px; } #signature { margin-left: auto; } footer a { color: inherit; }
 
-/* Sıvı cam: kırılma glass.js'ten gelir; burada ışık ve hareket var */
+/* Liquid glass: refraction comes from glass.js; light and motion live here */
 .glass { position: relative; overflow: hidden; border: 0 !important; backdrop-filter: blur(14px) saturate(1.5);
   --mx: -300px; --my: -300px; --light: 20deg;
   background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255, 255, 255, .15), transparent), var(--panel) !important;
@@ -40,7 +40,7 @@ footer { align-self: end; display: flex; flex-wrap: wrap; gap: 4px 24px; font-si
 .glass:nth-child(even)::after { animation-duration: 21s; animation-direction: alternate-reverse; }
 @keyframes flow { from { transform: translate(-12%, -8%) rotate(0deg); } 50% { transform: translate(10%, 4%) rotate(70deg) scale(1.150); } to { transform: translate(-4%, 12%) rotate(150deg); } }
 
-/* Sahne: renkler app.js tarafından saate göre verilir */
+/* Scene: app.js sets the colours by time of day */
 .scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(var(--sky1), var(--sky2) 45%, var(--sky3) 68%); }
 .scene svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 62%; stroke: none; }
 .h1 { fill: var(--hill1); } .h2 { fill: var(--hill2); } .h3 { fill: var(--hill3); }
@@ -53,6 +53,9 @@ footer { align-self: end; display: flex; flex-wrap: wrap; gap: 4px 24px; font-si
 main { min-height: 100vh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; max-width: 1680px; margin: 0 auto; padding: clamp(20px, 3.500vh, 44px) clamp(20px, 4vw, 72px) 48px; display: grid; gap: clamp(20px, 3.200vh, 36px); }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; flex-wrap: wrap; }
 h1 { font: 700 clamp(60px, 7.600vw, 112px)/1 Clock, "Avenir Next", sans-serif; margin: 6px 0 8px; filter: drop-shadow(0 3px 12px rgba(0, 0, 0, .35)); }
+h1 { display: flex; align-items: baseline; gap: .18em; } #ampm:empty { display: none; } #ampm { font: 600 24px "Avenir Next", system-ui, sans-serif; align-self: end; margin-bottom: 14px; }
+html:not(.ready) main { visibility: hidden; }
+.selects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 #reels { display: flex; height: 1.120em; line-height: 1.120em; overflow: hidden; width: max-content; mask: linear-gradient(transparent, #000 13%, #000 87%, transparent); }
 .reel { overflow: hidden; transition: width .9s cubic-bezier(.2, .9, .25, 1); }
 .strip { display: block; transition: transform 1.100s cubic-bezier(.2, 1.180, .35, 1); }
@@ -62,7 +65,7 @@ h1 { font: 700 clamp(60px, 7.600vw, 112px)/1 Clock, "Avenir Next", sans-serif; m
 h2 { font-size: 16px; font-weight: 600; }
 
 .tools { display: flex; justify-content: flex-end; gap: 12px; flex: 0 1 500px; min-width: 0; }
-/* Kapalıyken yuvarlak düğme; üstüne gelince, odaklanınca ya da içinde yazı varken sola açılır */
+/* A round button that opens to the left on hover, on focus or while it holds text */
 #search:is(:hover, :focus-within, :has(input:not(:placeholder-shown))) { width: 372px; transition-delay: 0s; }
 #search { width: 52px; min-width: 52px; flex: 0 1 auto; overflow: clip; cursor: text; transition: width .5s cubic-bezier(.2, 1.120, .35, 1) .15s; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; border-radius: 26px; background: var(--panel); border: 1px solid var(--line); }
 #search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; }
@@ -145,7 +148,7 @@ dialog { margin: auto; width: min(500px, calc(100vw - 32px)); max-height: calc(1
 dialog::backdrop { background: rgba(4, 9, 15, .66); }
 dialog h2 { font-size: 22px; margin-bottom: 16px; }
 dialog label:not(.check) { display: block; margin-bottom: 14px; font-weight: 500; }
-dialog label:not(.check) input { display: block; width: 100%; min-width: 0; margin-top: 6px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: #0b1520; font-weight: 400; }
+dialog label:not(.check) :is(input, select) { display: block; width: 100%; min-width: 0; margin-top: 6px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: #0b1520; font-weight: 400; }
 .join { display: flex; gap: 8px; align-items: end; } .join .btn { padding-block: 10px; border-radius: 12px; }
 fieldset { border: 0; padding: 0; margin: 18px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 legend { font-weight: 500; margin-bottom: 8px; }
