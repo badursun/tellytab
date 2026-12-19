@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ana Ekran</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="icons" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></symbol>
+  <symbol id="i-part" viewBox="0 0 24 24"><path d="M8 3v1.5M2.5 9H4M4 5l1.100 1.100M12 5l-1 1.100M5.300 11.500A3.500 3.500 0 1 1 11 7.500"/><path d="M8 20a4 4 0 0 1-.300-8 5.500 5.500 0 0 1 10.600 1.300A3.400 3.400 0 0 1 18 20z" fill="currentColor"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.500a4.500 4.500 0 0 1-.300-9 6 6 0 0 1 11.500 1.500 3.800 3.800 0 0 1-.200 7.500z" fill="currentColor"/></symbol>
+  <symbol id="i-fog" viewBox="0 0 24 24"><path d="M4 8h16M6 12h14M4 16h13"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14a4 4 0 0 1-.300-8 5.500 5.500 0 0 1 10.600 1.300A3.400 3.400 0 0 1 17 14z" fill="currentColor"/><path d="M8 17l-1 3M12.500 17l-1 3M17 17l-1 3"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M7 14a4 4 0 0 1-.300-8 5.500 5.500 0 0 1 10.600 1.300A3.400 3.400 0 0 1 17 14z" fill="currentColor"/><path d="M8 18h.01M12 20.500h.01M16 18h.01" stroke-width="2.800"/></symbol>
+  <symbol id="i-storm" viewBox="0 0 24 24"><path d="M7 13.500a4 4 0 0 1-.300-8 5.500 5.500 0 0 1 10.600 1.300 3.400 3.400 0 0 1-.300 6.700z" fill="currentColor"/><path d="M13 14l-3 4h3.500l-2 4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="2.500"/><circle cx="8.500" cy="9.500" r="1.500"/><path d="M3.500 17l5-4.500 3.500 3 4-4.500 5 5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></symbol>
+</svg>
+
+<div id="photo" aria-hidden="true"></div>
+<div class="scene" aria-hidden="true" hidden>
+  <div class="stars"></div>
+  <div class="orb"></div>
+  <svg viewBox="0 0 1600 600" preserveAspectRatio="none">
+    <path class="h1" d="M0 190 C180 110 300 150 450 95 C620 30 720 150 900 120 C1080 85 1200 20 1360 80 C1470 120 1540 95 1600 110 V600 H0z"/>
+    <path class="h2" d="M0 270 C200 200 360 290 560 235 C760 180 900 265 1100 225 C1300 180 1450 250 1600 205 V600 H0z"/>
+    <path class="h3" d="M0 390 C260 320 480 400 760 355 C1040 310 1300 400 1600 335 V600 H0z"/>
+  </svg>
+</div>
+
+<main>
+  <header>
+    <div>
+      <p id="greeting"></p>
+      <h1 id="clock"><span id="clock-text" class="sr"></span><span id="reels" aria-hidden="true"></span></h1>
+      <p id="date"></p>
+    </div>
+    <div class="tools">
+      <form id="search" role="search">
+        <svg><use href="#i-search"/></svg>
+        <input id="q" type="search" placeholder="Web'de ara" aria-label="Web'de ara" autocomplete="off" data-nav>
+        <kbd>/</kbd>
+      </form>
+      <button id="next-photo" class="round" aria-label="Başka fotoğraf" title="Başka fotoğraf" data-nav hidden><svg><use href="#i-photo"/></svg></button>
+      <button id="open-settings" class="round" aria-label="Ayarlar" title="Ayarlar" data-nav><svg><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+
+  <section class="widgets" aria-label="Widget'lar">
+    <article class="card" data-widget="weather">
+      <h2>Hava durumu</h2>
+      <div id="weather"></div>
+    </article>
+
+    <article class="card" data-widget="calendar">
+      <div class="card-head">
+        <h2 id="cal-title"></h2>
+        <span>
+          <button id="cal-prev" class="icon" aria-label="Önceki ay" data-nav><svg><use href="#i-left"/></svg></button>
+          <button id="cal-next" class="icon" aria-label="Sonraki ay" data-nav><svg><use href="#i-right"/></svg></button>
+        </span>
+      </div>
+      <div id="cal"></div>
+    </article>
+
+    <article class="card" data-widget="tasks">
+      <h2>Yapılacaklar</h2>
+      <ul id="tasks"></ul>
+      <form id="task-form">
+        <input id="task-input" placeholder="Yeni iş ekle" aria-label="Yeni iş" maxlength="200" autocomplete="off" data-nav>
+        <button class="icon" aria-label="İşi ekle" data-nav><svg><use href="#i-plus"/></svg></button>
+      </form>
+    </article>
+
+    <article class="card" data-widget="timer">
+      <h2>Zamanlayıcı</h2>
+      <p id="timer-time" role="timer"></p>
+      <div class="bar"><i id="timer-bar"></i></div>
+      <div class="presets" id="presets"></div>
+      <div class="row">
+        <button id="timer-toggle" class="btn primary" data-nav></button>
+        <button id="timer-reset" class="btn" data-nav>Sıfırla</button>
+      </div>
+    </article>
+  </section>
+
+  <section aria-labelledby="bm-title">
+    <div class="bm-head">
+      <h2 id="bm-title">Yer imleri</h2>
+      <span id="bm-hint" hidden>Düzenlemek için seç, taşımak için sürükle ya da Shift + ok tuşlarını kullan.</span>
+      <button id="bm-edit" class="btn" aria-pressed="false" data-nav>Düzenle</button>
+    </div>
+    <div id="bookmarks"></div>
+  </section>
+  <footer>
+    <span id="credit" hidden>Fotoğraf: <a id="credit-link" target="_blank" rel="noreferrer"></a>, Unsplash</span>
+    <span id="signature">Yapan: <a href="https://github.com/badursun/ana-ekran" target="_blank" rel="noreferrer">badursun</a></span>
+  </footer>
+</main>
+
+<dialog id="bm-dialog" aria-labelledby="bm-dialog-title">
+  <form id="bm-form" novalidate>
+    <h2 id="bm-dialog-title"></h2>
+    <label>Adres <input id="bm-url" placeholder="ornek.com" autocomplete="off" spellcheck="false"></label>
+    <label>Ad <input id="bm-name" placeholder="Boş bırakırsan adresten alınır" maxlength="60" autocomplete="off"></label>
+    <p class="error" id="bm-error" role="alert"></p>
+    <div class="row">
+      <button type="button" id="bm-delete" class="btn danger">Sil</button>
+      <span class="grow"></span>
+      <button type="button" class="btn" data-close>Vazgeç</button>
+      <button class="btn primary">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Ayarlar</h2>
+  <label>Adın <input id="set-name" placeholder="Selamlamada görünür" maxlength="40" autocomplete="off"></label>
+  <form id="city-form">
+    <label>Hava durumu şehri
+      <span class="join"><input id="set-city" placeholder="Şehir ara" autocomplete="off"><button class="btn">Ara</button></span>
+    </label>
+  </form>
+  <div id="city-results" aria-live="polite"></div>
+  <fieldset id="set-background">
+    <legend>Arka plan</legend>
+    <label class="check"><input type="radio" name="background" value="photo"> Rastgele fotoğraf</label>
+    <label class="check"><input type="radio" name="background" value="scene"> Çizim manzara</label>
+  </fieldset>
+  <fieldset id="set-widgets">
+    <legend>Görünen widget'lar</legend>
+    <label class="check"><input type="checkbox" value="weather"> Hava durumu</label>
+    <label class="check"><input type="checkbox" value="calendar"> Takvim</label>
+    <label class="check"><input type="checkbox" value="tasks"> Yapılacaklar</label>
+    <label class="check"><input type="checkbox" value="timer"> Zamanlayıcı</label>
+  </fieldset>
+  <p class="note">Fotoğraflar picsum.photos'tan indirilir. Hava durumu için şehir araman ve konumu open-meteo.com'a gönderilir. Diğer her şey bu bilgisayarda kalır.</p>
+  <p class="error" id="set-error" role="alert"></p>
+  <div class="row">
+    <button id="export" class="btn">Yedeği indir</button>
+    <button id="import" class="btn">Yedekten yükle</button>
+    <input id="import-file" type="file" accept="application/json,.json" hidden>
+    <span class="grow"></span>
+    <button class="btn primary" data-close>Kapat</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button class="btn">Geri al</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
